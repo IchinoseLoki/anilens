@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>AniLens checks</title>
+<style>body{font:17px/1.7 system-ui;margin:3em auto;width:min(90%,760px);background:#0b121c;color:#cedced}li{color:#77eed6}li.fail{color:salmon}</style>
+<h1>AniLens checks</h1><ol id="tests"></ol><p id="result"></p>
+<script src="library.js"></script>
+<script>
+let passes=0,total=0;
+const check = (name,fn) => {
+  const li=document.createElement('li');
+  total++;
+  try{
+    if(!fn())throw Error('Unexpected result');
+    passes++;
+    li.textContent='Pass · '+name;
+  }catch(e){
+    li.textContent='Fail · '+name+' · '+e.message;
+    li.className='fail';
+  }
+  document.getElementById('tests').append(li);
+};
+const single = text => AniLens.parse('<myanimelist><anime>'+text+'</anime></myanimelist>')[0];
+function rejects(text){
+  try{AniLens.parse(text);return false}catch{return true}
+}
+const completed=single('<series_title><![CDATA[A & B]]></series_title><series_episodes>12</series_episodes><my_watched_episodes>8</my_watched_episodes><my_score>8</my_score><my_status>2</my_status>');
+const partial=single('<my_status>Watching</my_status><my_score>0</my_score><my_watched_episodes>3</my_watched_episodes>');
+const stats=AniLens.stats([completed,partial]);
+check('Preserve CDATA titles',()=>completed.title==='A & B');
+check('Read numeric statuses',()=>completed.status==='Completed');
+check('Ignore unrated entries in the mean',()=>stats.score==='8.0' && stats.scores[7]===1);
+check('Add watched episodes once',()=>stats.episodes===11);
+check('Flag missing finish dates and incomplete progress',()=>completed.flags.length===2 && partial.flags.length===0);
+check('Flag impossible episode counts',()=>single('<series_episodes>5</series_episodes><my_watched_episodes>6</my_watched_episodes>').flags.includes('Above total'));
+check('Recognize reversed dates',()=>single('<my_start_date>2024-02-29</my_start_date><my_finish_date>2023-12-08</my_finish_date>').flags.includes('Reversed dates'));
+check('Discard impossible dates',()=>single('<my_start_date>2023-02-29</my_start_date>').first==='');
+check('Allow zero visible titles',()=>AniLens.stats([]).score==='—');
+check('Reject malformed XML',()=>rejects('<myanimelist><anime>'));
+check('Reject a manga-only file',()=>rejects('<myanimelist><manga/></myanimelist>'));
+check('Reject document type declarations',()=>rejects('<!DOCTYPE example><myanimelist><anime/></myanimelist>'));
+document.getElementById('result').textContent=passes+' / '+total+' checks passed';
+</script>
