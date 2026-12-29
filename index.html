@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AniLens · Watch history</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--stroke:#293548;--mint:#77eed6;--muted:#a6b4c9}
+body{margin:0;color:#eef5ff;background:#0b121c;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1170px;width:94%;margin:22px auto 55px}
+header,.actions,.filters,.top,.legend{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header,.top{justify-content:space-between}
+header{padding-bottom:16px;border-bottom:1px solid var(--stroke)}
+h1,h2,p{margin:0}
+h1{font-size:26px;letter-spacing:-1px}h1 span, .good{color:var(--mint)}
+h2{font-size:19px}small,p,#note,th,.stats{color:var(--muted)}
+strong{color:#f4f6ff}
+button,select,input{border:1px solid #354256;border-radius:9px;background:#151f2e;padding:10px 13px;font:inherit;color:inherit;max-width:100%}
+button,select{cursor:pointer}input[type=checkbox]{accent-color:var(--mint)}
+button:hover,select:hover{border-color:var(--mint)}:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+#choose{background:var(--mint);color:#10221e;border:0;font-weight:650}
+#note{font-size:14px;margin:14px 0;overflow-wrap:anywhere}#note.error,.issue{color:#ffba98}
+.overview{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:12px 0 22px}
+.stats,.scores,.list{border:1px solid var(--stroke);background:#111b2a;border-radius:14px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:15px;padding:19px 23px;align-items:center;font-size:14px}
+.stats strong{display:block;font-size:clamp(20px,3vw,31px);line-height:1.2;margin:3px 0;letter-spacing:-.04em}
+.scores{padding:16px 22px}.scores strong{font-size:14px}
+#bars{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;align-items:end;min-height:104px}
+.bin{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--muted)}
+.bin b{color:white;font-weight:500}.bin i{width:78%;background:linear-gradient(#82eed9,#407fa0);border-radius:4px 4px 0 0}
+.filters{margin:12px 0}.filters input[type=search]{flex:1 0 160px}.filters label{display:flex;align-items:center;font-size:14px}
+.list{overflow:auto;max-height:52vh}table{border-spacing:0;width:100%;font-size:14px;min-width:740px;text-align:left}
+td,th{padding:12px 14px;border-bottom:1px solid var(--stroke)}
+td:first-child{min-width:178px;overflow-wrap:anywhere;max-width:360px;font-weight:550}td:not(:first-child){white-space:nowrap}
+th{background:#162335;position:sticky;top:0;font-weight:550}td:nth-child(3),th:nth-child(3){text-align:right}
+tr:last-child td{border-bottom:0}.empty{text-align:center;color:var(--muted)}.wip{color:#c2b2ff}
+footer{margin-top:12px}#info{color:#b9c7d9;font-size:14px}
+@media (max-width:800px){.overview{grid-template-columns:1fr}.stats{grid-template-columns:repeat(4,1fr);padding:16px}button,input,select{font-size:14px;padding:9px}.scores{padding:13px}}
+@media (max-width:570px){.stats{grid-template-columns:repeat(2,1fr)}.filters>*{flex:1 0 120px}main{width:92%}.actions{gap:8px}.scores{overflow:auto}header{gap:8px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1><span>◉</span> AniLens</h1>
+<div class="actions"><button id="demo">Use demo</button><button id="choose">Open XML ↑</button><input hidden type="file" id="file" accept=".xml,text/xml,application/xml"></div></header>
+<div id="note" role="status"></div>
+<div class="overview">
+<div class="stats">
+<div>Titles<strong id="titles"></strong></div><div>Episodes<strong id="episodes"></strong></div>
+<div>Completed<strong id="done"></strong></div><div>Mean score<strong id="mean"></strong></div>
+</div>
+<section class="scores" aria-label="Score distribution">
+<div class="top"><strong>Ratings</strong><small>Titles per score</small></div><div id="bars"></div>
+</section>
+</div>
+<div class="top"><h2>Watch list</h2><span id="info" role="status"></span></div>
+<div class="filters">
+<input type="search" id="search" placeholder="Find a title" aria-label="Find a title">
+<select id="status" aria-label="Filter by status">
+<option value="">All statuses</option><option>Watching</option><option>Completed</option>
+<option>On hold</option><option>Dropped</option><option>Planning</option><option>Other</option>
+</select>
+<select id="order" aria-label="Sort list">
+<option value="date">Latest activity</option><option value="score">Highest rating</option><option value="title">Title A–Z</option><option value="count">Most episodes</option>
+</select>
+<label><input type="checkbox" id="review"> Needs review</label>
+</div>
+<div class="list">
+<table><thead><tr><th>Title</th><th>Status</th><th>Episodes</th><th>Rating</th><th>Started</th><th>Finished</th><th>Review</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+<footer><small>Open a MyAnimeList-compatible anime XML file, or drop one here. Everything stays in this tab. Rewatches are excluded. Blank ratings do not count toward the mean.</small></footer>
+</main>
+<script src="library.js"></script>
+<script>
+const el = id => document.getElementById(id);
+let collection=[], revision=0;
+const demoTitles=['October Relay','Lanterns of Sora','The Rain Archive','Station Seven','Lemon Soda Days','Beyond the Islands','A Map of Lost Summers','Past Midnight','The Mountain Keeps Time','Autumn Signal','Dust and Snow','Night Train North','Mirror Garden','In the Corner of the Sky','Rooftop Radio','Sunken Atlas','Another Spring','Ash of the Kingdom','Hollow Comet','Ink and Iron','Zero Gravity Club','Five Paper Moons','Crescent Tide','Seabird Express'];
+const num = value => value.toLocaleString('en-US');
+
+function demo() {
+  revision++;
+  const rows=demoTitles.map((title,i)=>{
+    const finished=i>=3 && i!==8;
+    const score=[8,9,7,9,8,6,10,9,4,7,7,6,9,8,8,7,8,8,10,8,5,8,9,7][i];
+    const total=[12,24,13,1,26][i%5];
+    const count=finished?total:[8,19,5][i]||1;
+    const first=new Date(Date.UTC(2026,10,20-i*13));
+    const last=new Date(+first+(total===1?0:7)*86400000);
+    return '<anime><series_title>'+title+'</series_title><series_episodes>'+total+
+      '</series_episodes><my_watched_episodes>'+count+'</my_watched_episodes><my_status>'+
+      (finished?'Completed':i===8?'Dropped':'Watching')+'</my_status><my_score>'+score+
+      '</my_score><my_start_date>'+first.toISOString().slice(0,10)+'</my_start_date><my_finish_date>'+
+      (finished && i!==10?last.toISOString().slice(0,10):'')+'</my_finish_date></anime>';
+  });
+  loadXML('<myanimelist>'+rows.join('')+'</myanimelist>','Demo library · Fictional titles and dates');
+}
+function loadXML(text,label) {
+  const parsed=AniLens.parse(text);
+  collection=parsed;
+  el('search').value=el('status').value='';
+  el('review').checked=false;
+  el('order').value='date';
+  el('note').textContent=label;
+  el('note').className='';
+  show();
+}
+function show(){
+  const query=el('search').value.toLowerCase().trim(), status=el('status').value;
+  const visible=collection.filter(item=>item.title.toLowerCase().includes(query)
+    && (!status||item.status===status) && (!el('review').checked||item.flags.length));
+  const sort=el('order').value;
+  visible.sort((a,b)=>{
+    if(sort==='date')return (b.last||b.first).localeCompare(a.last||a.first);
+    if(sort==='title')return a.title.localeCompare(b.title);
+    return (b[sort]||0)-(a[sort]||0);
+  });
+  const s=AniLens.stats(visible);
+  el('titles').textContent=num(s.titles);
+  el('episodes').textContent=num(s.episodes);
+  el('done').textContent=num(s.complete);
+  el('mean').textContent=s.score;
+  el('info').textContent=num(visible.length)+' of '+num(collection.length)+' titles · '+s.flagged+' to review';
+  const bars=el('bars');
+  bars.replaceChildren();
+  s.scores.forEach((count,i)=>{
+    const bin=document.createElement('div'),value=document.createElement('b'),bar=document.createElement('i');
+    value.textContent=count||'';
+    bar.style.height=Math.max(2,Math.round(count/Math.max(1,...s.scores)*60))+'px';
+    bin.className='bin';
+    bin.setAttribute('aria-label',count+' titles rated '+(i+1));
+    bin.append(value,bar,String(i+1));
+    bars.append(bin);
+  });
+  const rows=el('rows');
+  rows.replaceChildren();
+  if(!visible.length){
+    const cell=rows.insertRow().insertCell();
+    cell.colSpan=7;cell.className='empty';cell.textContent='No matching titles. Try a different filter.';
+  }
+  for(const item of visible){
+    const row=rows.insertRow();
+    const episode=item.count+(item.total?' / '+item.total:'');
+    for(const v of [item.title,item.status,episode,item.score||'—',item.first||'—',item.last||'—',item.flags.join(' · ')||'—'])
+      row.insertCell().textContent=v;
+    row.cells[1].className=item.status==='Completed'?'good':item.status==='Watching'?'wip':'';
+    if(item.flags.length) row.cells[6].className='issue';
+  }
+  rows.closest('.list').scrollTop=0;
+}
+async function readFile(file) {
+  if(!file)return;
+  const token=++revision;
+  try{
+    if(file.size>12*1024*1024)throw Error('Select an XML file under 12 MiB.');
+    const xml=await file.text();
+    if(token===revision)loadXML(xml,file.name+' · Opened locally');
+  } catch(err) {
+    if(token!==revision)return;
+    el('note').textContent=err.message+' The previous list is still open.';
+    el('note').className='error';
+  }
+}
+for(const id of ['status','order','review','search']) el(id).addEventListener('input',show);
+el('choose').onclick=()=>el('file').click();
+el('file').onchange=event=>{readFile(event.target.files[0]);event.target.value=''};
+el('demo').onclick=demo;
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('drop',e=>{e.preventDefault();readFile(e.dataTransfer.files[0])});
+demo();
+</script>
+</body>
+</html>
