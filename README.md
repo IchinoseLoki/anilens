@@ -1,16 +1,19 @@
-![AniLens · A closer look at your anime history](./cover.svg)
-
 # AniLens
+
+**[Run online →](https://ichinoseloki.github.io/anilens/)** &nbsp; · &nbsp; **[Download ZIP ↓](https://github.com/IchinoseLoki/anilens/archive/refs/heads/main.zip)**
+
+[![AniLens · A closer look at your anime history](./cover.svg)](https://ichinoseloki.github.io/anilens/)
 
 AniLens lets you explore an anime watch list in your browser. You can check which scores you give most often, count episodes and spot entries with missing dates. The included demo works without an account or a file of your own.
 
 ## Find the missing date
 
-1. [Download AniLens](https://github.com/IchinoseLoki/anilens/archive/refs/heads/main.zip) and unzip it. Open the extracted folder and double-click `index.html`. Keep `library.js` in the same folder.
-2. You'll see a demo with **24 fictional titles**. Check **Needs review** above the list.
-3. One title remains, **Dust and Snow**. It's marked **Completed**, but the **Finished** column shows a dash. The **Review** column tells you why it was flagged.
+1. [Open AniLens](https://ichinoseloki.github.io/anilens/). You’ll see a demo with **24 fictional titles**. Check **Needs review** above the list.
+2. One title remains, **Dust and Snow**. It's marked **Completed**, but the **Finished** column shows a dash. The **Review** column tells you why it was flagged.
 
 Uncheck **Needs review** and select **Watching** from **All statuses**. The list drops to three titles. The totals and ratings chart update to match those three.
+
+**Prefer the ZIP?** Extract the folder and open `index.html` in your browser. Keep `library.js` beside it.
 
 ## Open your own list
 
@@ -36,7 +39,7 @@ Your list stays in this tab. AniLens never uploads it or changes the original fi
 
 Check that the file is an uncompressed anime XML export no larger than 12 MiB. AniLens can't open manga lists, JSON, or XML files with a document type declaration. If you see an error, the previous list stays on screen.
 
-If the demo is blank, extract the entire ZIP again. Open `index.html` from the same folder as `library.js`.
+If you downloaded the app and the demo is blank, extract the entire ZIP again. Open `index.html` from the same folder as `library.js`.
 
 </details>
 
